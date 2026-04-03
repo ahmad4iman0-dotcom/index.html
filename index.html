@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Super Market Pro</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ─── TOKENS ─────────────────────────────────────────────── */
+:root {
+  --bg:        #0b0f1a;
+  --surface:   #111827;
+  --surface2:  #1a2235;
+  --border:    rgba(255,255,255,0.07);
+  --accent:    #00e5a0;
+  --accent2:   #00b8ff;
+  --danger:    #ff4d6a;
+  --warning:   #ffb340;
+  --text:      #e8edf5;
+  --muted:     #6b7a99;
+  --card-glow: rgba(0,229,160,0.06);
+  --radius:    16px;
+  --radius-sm: 10px;
+  --trans:     0.25s cubic-bezier(.4,0,.2,1);
+}
+
+/* ─── RESET ───────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ─── SCROLLBAR ───────────────────────────────────────────── */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--surface); }
+::-webkit-scrollbar-thumb { background: var(--accent); border-radius: 99px; }
+
+/* ─── NOISE OVERLAY ──────────────────────────────────────── */
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+  pointer-events: none; z-index: 0;
+}
+
+/* ─── HEADER ─────────────────────────────────────────────── */
+header {
+  position: sticky; top: 0; z-index: 100;
+  background: rgba(11,15,26,0.85);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 32px;
+  display: flex; align-items: center; justify-content: space-between;
+  height: 72px;
+}
+.logo {
+  display: flex; align-items: center; gap: 12px;
+}
+.logo-icon {
+  width: 38px; height: 38px;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  border-radius: 10px;
+  display: grid; place-items: center;
+  font-size: 20px;
+  box-shadow: 0 0 20px rgba(0,229,160,0.35);
+  animation: pulse-glow 3s ease-in-out infinite;
+}
+@keyframes pulse-glow {
+  0%,100% { box-shadow: 0 0 20px rgba(0,229,160,0.35); }
+  50%      { box-shadow: 0 0 35px rgba(0,229,160,0.6); }
+}
+.logo-text {
+  font-family: 'Playfair Display', serif;
+  font-size: 22px;
+  font-weight: 900;
+  letter-spacing: -0.5px;
+  background: linear-gradient(90deg, #fff 40%, var(--accent));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.logo-tag {
+  font-size: 11px;
+  color: var(--muted);
+  font-weight: 500;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  margin-top: -4px;
+}
+.header-right {
+  display: flex; align-items: center; gap: 14px;
+}
+.stat-pill {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  padding: 6px 16px;
+  font-size: 13px;
+  display: flex; align-items: center; gap: 7px;
+  color: var(--muted);
+  transition: var(--trans);
+}
+.stat-pill span { color: var(--accent); font-weight: 600; }
+
+/* ─── CONTROLS ───────────────────────────────────────────── */
+.controls {
+  display: flex; align-items: center; gap: 14px;
+  padding: 24px 32px 0;
+  flex-wrap: wrap;
+}
+.search-wrap {
+  position: relative; flex: 1; min-width: 240px;
+}
+.search-icon {
+  position: absolute; left: 16px; top: 50%; transform: translateY(-50%);
+  color: var(--muted); font-size: 16px; pointer-events: none;
+}
+#search {
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 12px 16px 12px 44px;
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 14px;
+  outline: none;
+  transition: var(--trans);
+}
+#search:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(0,229,160,0.12);
+}
+#search::placeholder { color: var(--muted); }
+
+.sort-wrap { position: relative; }
+#sortSelect {
+  appearance: none;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 12px 40px 12px 16px;
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 14px;
+  cursor: pointer;
+  outline: none;
+  transition: var(--trans);
+}
+#sortSelect:focus { border-color: var(--accent); }
+.sort-chevron {
+  position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
+  color: var(--muted); pointer-events: none;
+}
+
+.btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 12px 22px;
+  border-radius: var(--radius-sm);
+  border: none;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 14px; font-weight: 600;
+  cursor: pointer;
+  transition: var(--trans);
+  white-space: nowrap;
+}
+.btn-accent {
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  color: #0b0f1a;
+  box-shadow: 0 4px 16px rgba(0,229,160,0.25);
+}
+.btn-accent:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(0,229,160,0.38);
+}
+.btn-outline {
+  background: transparent;
+  color: var(--accent);
+  border: 1px solid rgba(0,229,160,0.35);
+}
+.btn-outline:hover {
+  background: rgba(0,229,160,0.08);
+  border-color: var(--accent);
+}
+.btn-danger {
+  background: transparent;
+  color: var(--danger);
+  border: 1px solid rgba(255,77,106,0.3);
+  padding: 8px 16px;
+  font-size: 13px;
+}
+.btn-danger:hover {
+  background: rgba(255,77,106,0.1);
+  border-color: var(--danger);
+}
+
+/* ─── ADMIN PANEL ────────────────────────────────────────── */
+.admin-panel {
+  display: none;
+  margin: 20px 32px 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 28px;
+  animation: slideDown 0.3s ease;
+  position: relative;
+  overflow: hidden;
+}
+.admin-panel::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--accent), var(--accent2));
+}
+@keyframes slideDown {
+  from { opacity: 0; transform: translateY(-12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.admin-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 18px; font-weight: 700;
+  margin-bottom: 20px;
+  display: flex; align-items: center; gap: 10px;
+}
+.admin-title::before {
+  content: '✦';
+  color: var(--accent); font-size: 14px;
+}
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 14px;
+  margin-bottom: 16px;
+}
+.form-field {
+  display: flex; flex-direction: column; gap: 6px;
+}
+.form-field label {
+  font-size: 12px; font-weight: 600;
+  color: var(--muted);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+.form-field input, .form-field textarea {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 11px 14px;
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 14px;
+  outline: none;
+  transition: var(--trans);
+  resize: none;
+}
+.form-field input:focus,
+.form-field textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(0,229,160,0.1);
+}
+.form-field input::placeholder,
+.form-field textarea::placeholder { color: var(--muted); }
+.form-actions { display: flex; gap: 12px; align-items: center; }
+
+/* ─── SECTION HEADER ─────────────────────────────────────── */
+.section-header {
+  padding: 24px 32px 12px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.section-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 26px; font-weight: 700;
+}
+.section-title em {
+  font-style: normal;
+  background: linear-gradient(90deg, var(--accent), var(--accent2));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.view-toggle { display: flex; gap: 6px; }
+.view-btn {
+  width: 36px; height: 36px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  cursor: pointer;
+  display: grid; place-items: center;
+  font-size: 16px;
+  transition: var(--trans);
+}
+.view-btn.active, .view-btn:hover {
+  background: var(--surface2);
+  color: var(--accent);
+  border-color: rgba(0,229,160,0.3);
+}
+
+/* ─── FILTER TABS ────────────────────────────────────────── */
+.filter-tabs {
+  display: flex; gap: 8px;
+  padding: 0 32px 16px;
+  flex-wrap: wrap;
+}
+.tab {
+  padding: 7px 18px;
+  border-radius: 99px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--muted);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13px; font-weight: 500;
+  cursor: pointer;
+  transition: var(--trans);
+}
+.tab.active {
+  background: rgba(0,229,160,0.12);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.tab:hover:not(.active) {
+  color: var(--text);
+  border-color: rgba(255,255,255,0.2);
+}
+
+/* ─── PRODUCT GRID ───────────────────────────────────────── */
+#products {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+  gap: 22px;
+  padding: 0 32px 40px;
+}
+#products.list-view {
+  grid-template-columns: 1fr;
+}
+
+/* ─── CARD ───────────────────────────────────────────────── */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  position: relative;
+  transition: var(--trans);
+  animation: fadeUp 0.4s ease both;
+  cursor: default;
+}
+.card:hover {
+  transform: translateY(-5px);
+  border-color: rgba(0,229,160,0.25);
+  box-shadow: 0 16px 40px rgba(0,0,0,0.4), 0 0 0 1px rgba(0,229,160,0.08), inset 0 1px 0 rgba(255,255,255,0.05);
+}
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.card-img-wrap {
+  position: relative; overflow: hidden; height: 190px;
+}
+.card-img-wrap img {
+  width: 100%; height: 100%;
+  object-fit: cover;
+  transition: transform 0.5s cubic-bezier(.4,0,.2,1);
+}
+.card:hover .card-img-wrap img { transform: scale(1.06); }
+.card-img-overlay {
+  position: absolute; inset: 0;
+  background: linear-gradient(to top, rgba(11,15,26,0.7) 0%, transparent 55%);
+}
+
+/* BADGES */
+.badge-wrap {
+  position: absolute; top: 12px; right: 12px;
+  display: flex; flex-direction: column; gap: 6px; align-items: flex-end;
+}
+.badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 5px 11px;
+  border-radius: 99px;
+  font-size: 11px; font-weight: 700;
+  letter-spacing: 0.5px;
+  backdrop-filter: blur(10px);
+}
+.badge-expired {
+  background: rgba(255,77,106,0.85);
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(255,77,106,0.4);
+}
+.badge-warning {
+  background: rgba(255,179,64,0.85);
+  color: #1a1000;
+  box-shadow: 0 2px 8px rgba(255,179,64,0.35);
+}
+.badge-fresh {
+  background: rgba(0,229,160,0.85);
+  color: #0b1a14;
+  box-shadow: 0 2px 8px rgba(0,229,160,0.3);
+}
+
+/* CARD BODY */
+.card-body { padding: 16px 18px 18px; }
+.card-cat {
+  font-size: 11px; font-weight: 600;
+  color: var(--accent2);
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+.card-name {
+  font-family: 'Playfair Display', serif;
+  font-size: 17px; font-weight: 700;
+  line-height: 1.3;
+  margin-bottom: 10px;
+}
+.card-details {
+  font-size: 13px; color: var(--muted);
+  line-height: 1.5;
+  margin-bottom: 14px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.card-meta {
+  display: flex; align-items: flex-end; justify-content: space-between;
+}
+.price {
+  display: flex; align-items: baseline; gap: 3px;
+}
+.price-sym { font-size: 14px; color: var(--accent); font-weight: 700; }
+.price-val {
+  font-family: 'Playfair Display', serif;
+  font-size: 26px; font-weight: 900;
+  color: var(--accent);
+  line-height: 1;
+}
+.expire-info {
+  font-size: 12px; color: var(--muted);
+  text-align: right;
+}
+.expire-info .expire-label { font-size: 10px; text-transform: uppercase; letter-spacing: 1px; }
+.expire-info .expire-date { font-weight: 600; margin-top: 2px; }
+.expire-info.is-expired .expire-date { color: var(--danger); }
+.expire-info.is-warning .expire-date { color: var(--warning); }
+.expire-info.is-good .expire-date { color: var(--accent); }
+
+.card-footer {
+  border-top: 1px solid var(--border);
+  padding: 12px 18px;
+  display: flex; align-items: center; justify-content: flex-end;
+  gap: 8px;
+}
+
+/* ─── LIST VIEW ──────────────────────────────────────────── */
+#products.list-view .card {
+  display: grid;
+  grid-template-columns: 120px 1fr auto;
+  align-items: center;
+}
+#products.list-view .card-img-wrap { height: 100px; }
+#products.list-view .card-body { padding: 14px 20px; }
+#products.list-view .card-footer {
+  border-top: none; border-left: 1px solid var(--border);
+  padding: 14px 20px;
+  flex-direction: column;
+}
+
+/* ─── EMPTY STATE ────────────────────────────────────────── */
+.empty-state {
+  grid-column: 1/-1;
+  text-align: center;
+  padding: 60px 20px;
+  animation: fadeUp 0.4s ease;
+}
+.empty-icon { font-size: 54px; margin-bottom: 16px; opacity: 0.4; }
+.empty-state h3 {
+  font-family: 'Playfair Display', serif;
+  font-size: 22px; color: var(--muted);
+  margin-bottom: 8px;
+}
+.empty-state p { font-size: 14px; color: var(--muted); opacity: 0.7; }
+
+/* ─── TOAST ──────────────────────────────────────────────── */
+.toast-container {
+  position: fixed; bottom: 28px; right: 28px;
+  display: flex; flex-direction: column; gap: 10px;
+  z-index: 999;
+}
+.toast {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 14px 20px;
+  font-size: 14px;
+  display: flex; align-items: center; gap: 10px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+  animation: toastIn 0.35s cubic-bezier(.4,0,.2,1);
+  min-width: 240px;
+}
+.toast.success { border-left: 3px solid var(--accent); }
+.toast.error   { border-left: 3px solid var(--danger); }
+.toast.info    { border-left: 3px solid var(--accent2); }
+@keyframes toastIn {
+  from { opacity: 0; transform: translateX(30px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+/* ─── CONFIRM DIALOG ─────────────────────────────────────── */
+.overlay {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.65);
+  backdrop-filter: blur(6px);
+  z-index: 200;
+  display: none; place-items: center;
+}
+.overlay.show { display: grid; }
+.dialog {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 32px;
+  width: 340px;
+  text-align: center;
+  animation: fadeUp 0.3s ease;
+}
+.dialog-icon { font-size: 44px; margin-bottom: 14px; }
+.dialog h3 {
+  font-family: 'Playfair Display', serif;
+  font-size: 20px; margin-bottom: 10px;
+}
+.dialog p { font-size: 14px; color: var(--muted); margin-bottom: 24px; }
+.dialog-actions { display: flex; gap: 12px; justify-content: center; }
+
+/* ─── FOOTER ─────────────────────────────────────────────── */
+footer {
+  border-top: 1px solid var(--border);
+  text-align: center;
+  padding: 20px;
+  color: var(--muted);
+  font-size: 13px;
+}
+footer span { color: var(--accent); }
+
+/* ─── RESPONSIVE ─────────────────────────────────────────── */
+@media (max-width: 600px) {
+  header { padding: 0 16px; }
+  .logo-text { font-size: 18px; }
+  .controls, .section-header, .filter-tabs, #products { padding-left: 16px; padding-right: 16px; }
+  .admin-panel { margin-left: 16px; margin-right: 16px; }
+  #products.list-view .card {
+    grid-template-columns: 90px 1fr;
+  }
+  #products.list-view .card-footer { display: none; }
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">
+    <div class="logo-icon">🛒</div>
+    <div>
+      <div class="logo-text">SuperMarket Pro</div>
+      <div class="logo-tag">Inventory Management</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="stat-pill">Total: <span id="statTotal">0</span></div>
+    <div class="stat-pill" id="statExpiredPill" style="display:none">Expired: <span id="statExpired" style="color:var(--danger)">0</span></div>
+    <button class="btn btn-accent" onclick="toggleAdmin()" id="adminBtn">
+      <span>⚙</span> Admin Mode
+    </button>
+  </div>
+</header>
+
+<!-- ADMIN PANEL -->
+<div class="admin-panel" id="adminPanel">
+  <div class="admin-title">Add New Product</div>
+  <div class="form-grid">
+    <div class="form-field">
+      <label>Product Name</label>
+      <input type="text" id="name" placeholder="e.g. Organic Milk">
+    </div>
+    <div class="form-field">
+      <label>Price ($)</label>
+      <input type="number" id="price" placeholder="0.00" min="0" step="0.01">
+    </div>
+    <div class="form-field">
+      <label>Category</label>
+      <input type="text" id="category" placeholder="e.g. Dairy, Fruits…">
+    </div>
+    <div class="form-field">
+      <label>Expiry Date</label>
+      <input type="date" id="expire">
+    </div>
+    <div class="form-field">
+      <label>Image URL</label>
+      <input type="text" id="image" placeholder="https://...">
+    </div>
+    <div class="form-field">
+      <label>Details</label>
+      <input type="text" id="details" placeholder="Short description">
+    </div>
+  </div>
+  <div class="form-actions">
+    <button class="btn btn-accent" onclick="addProduct()">＋ Add Product</button>
+    <button class="btn btn-outline" onclick="clearForm()">Clear</button>
+  </div>
+</div>
+
+<!-- SECTION HEADER -->
+<div class="section-header">
+  <div>
+    <div class="section-title">Product <em>Catalog</em></div>
+  </div>
+  <div style="display:flex;gap:10px;align-items:center;">
+    <div class="search-wrap" style="min-width:200px;max-width:260px;">
+      <span class="search-icon">🔍</span>
+      <input type="text" id="search" placeholder="Search products…">
+    </div>
+    <div class="sort-wrap">
+      <select id="sortSelect">
+        <option value="default">Sort: Default</option>
+        <option value="price-asc">Price ↑</option>
+        <option value="price-desc">Price ↓</option>
+        <option value="expire-asc">Expiry ↑</option>
+        <option value="name-asc">Name A–Z</option>
+      </select>
+      <span class="sort-chevron">▾</span>
+    </div>
+    <div class="view-toggle">
+      <button class="view-btn active" id="gridViewBtn" onclick="setView('grid')" title="Grid">⊞</button>
+      <button class="view-btn" id="listViewBtn" onclick="setView('list')" title="List">☰</button>
+    </div>
+  </div>
+</div>
+
+<!-- FILTER TABS -->
+<div class="filter-tabs" id="filterTabs">
+  <button class="tab active" data-filter="all">All</button>
+  <button class="tab" data-filter="good">✅ Fresh</button>
+  <button class="tab" data-filter="warning">⚠ Expiring</button>
+  <button class="tab" data-filter="expired">❌ Expired</button>
+</div>
+
+<!-- PRODUCT GRID -->
+<div id="products"></div>
+
+<!-- CONFIRM DIALOG -->
+<div class="overlay" id="overlay">
+  <div class="dialog">
+    <div class="dialog-icon">🗑️</div>
+    <h3>Delete Product?</h3>
+    <p>This action cannot be undone. The product will be removed permanently.</p>
+    <div class="dialog-actions">
+      <button class="btn btn-outline" onclick="closeDialog()">Cancel</button>
+      <button class="btn btn-danger" id="confirmDeleteBtn">Delete</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST CONTAINER -->
+<div class="toast-container" id="toasts"></div>
+
+<!-- FOOTER -->
+<footer>
+  Powered by <span>SuperMarket Pro</span> &mdash; Professional Inventory System
+</footer>
+
+<script>
+/* ─── STATE ───────────────────────────────────────────────── */
+let isAdmin = false;
+let activeFilter = 'all';
+let currentView = 'grid';
+let pendingDeleteId = null;
+
+/* ─── STORAGE ─────────────────────────────────────────────── */
+function getProducts() {
+  return JSON.parse(localStorage.getItem('smp_products') || '[]');
+}
+function saveProducts(arr) {
+  localStorage.setItem('smp_products', JSON.stringify(arr));
+}
+
+/* ─── ADMIN TOGGLE ────────────────────────────────────────── */
+function toggleAdmin() {
+  isAdmin = !isAdmin;
+  const panel = document.getElementById('adminPanel');
+  const btn = document.getElementById('adminBtn');
+  if (isAdmin) {
+    panel.style.display = 'block';
+    btn.innerHTML = '<span>✕</span> Exit Admin';
+    btn.style.background = 'linear-gradient(135deg,#ff4d6a,#c0392b)';
+    btn.style.boxShadow = '0 4px 16px rgba(255,77,106,0.3)';
+    toast('Admin mode activated', 'info');
+  } else {
+    panel.style.display = 'none';
+    btn.innerHTML = '<span>⚙</span> Admin Mode';
+    btn.style.background = '';
+    btn.style.boxShadow = '';
+    toast('Admin mode deactivated', 'info');
+  }
+  render();
+}
+
+/* ─── EXPIRY CHECK ────────────────────────────────────────── */
+function checkExpire(date) {
+  if (!date) return 'none';
+  const diff = (new Date(date) - new Date()) / 86400000;
+  if (diff < 0) return 'expired';
+  if (diff < 4) return 'warning';
+  return 'good';
+}
+function daysUntil(date) {
+  if (!date) return null;
+  return Math.ceil((new Date(date) - new Date()) / 86400000);
+}
+
+/* ─── ADD PRODUCT ─────────────────────────────────────────── */
+function addProduct() {
+  const n = document.getElementById('name').value.trim();
+  const p = document.getElementById('price').value.trim();
+  if (!n) { toast('Product name is required', 'error'); return; }
+  if (!p) { toast('Price is required', 'error'); return; }
+
+  const product = {
+    id: Date.now(),
+    name: n,
+    price: parseFloat(p),
+    category: document.getElementById('category').value.trim() || 'General',
+    image: document.getElementById('image').value.trim(),
+    expire: document.getElementById('expire').value,
+    details: document.getElementById('details').value.trim()
+  };
+  const arr = getProducts();
+  arr.unshift(product);
+  saveProducts(arr);
+  toast(`"${n}" added successfully`, 'success');
+  clearForm();
+  render();
+}
+function clearForm() {
+  ['name','price','category','image','expire','details'].forEach(id => {
+    document.getElementById(id).value = '';
+  });
+}
+
+/* ─── DELETE WITH CONFIRM ─────────────────────────────────── */
+function askDelete(id) {
+  pendingDeleteId = id;
+  document.getElementById('overlay').classList.add('show');
+}
+function closeDialog() {
+  pendingDeleteId = null;
+  document.getElementById('overlay').classList.remove('show');
+}
+document.getElementById('confirmDeleteBtn').onclick = () => {
+  if (pendingDeleteId === null) return;
+  const arr = getProducts().filter(p => p.id !== pendingDeleteId);
+  saveProducts(arr);
+  toast('Product deleted', 'error');
+  closeDialog();
+  render();
+};
+document.getElementById('overlay').addEventListener('click', e => {
+  if (e.target === e.currentTarget) closeDialog();
+});
+
+/* ─── VIEW TOGGLE ─────────────────────────────────────────── */
+function setView(v) {
+  currentView = v;
+  const grid = document.getElementById('products');
+  const gBtn = document.getElementById('gridViewBtn');
+  const lBtn = document.getElementById('listViewBtn');
+  if (v === 'list') {
+    grid.classList.add('list-view');
+    lBtn.classList.add('active'); gBtn.classList.remove('active');
+  } else {
+    grid.classList.remove('list-view');
+    gBtn.classList.add('active'); lBtn.classList.remove('active');
+  }
+}
+
+/* ─── FILTER TABS ─────────────────────────────────────────── */
+document.getElementById('filterTabs').addEventListener('click', e => {
+  const tab = e.target.closest('.tab');
+  if (!tab) return;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  tab.classList.add('active');
+  activeFilter = tab.dataset.filter;
+  render();
+});
+
+/* ─── TOAST ───────────────────────────────────────────────── */
+function toast(msg, type = 'info') {
+  const icons = { success: '✅', error: '❌', info: 'ℹ️' };
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.innerHTML = `<span>${icons[type]}</span> ${msg}`;
+  document.getElementById('toasts').appendChild(el);
+  setTimeout(() => el.remove(), 3200);
+}
+
+/* ─── RENDER ──────────────────────────────────────────────── */
+function render() {
+  const container = document.getElementById('products');
+  const search = document.getElementById('search').value.toLowerCase();
+  const sort = document.getElementById('sortSelect').value;
+  container.innerHTML = '';
+
+  let arr = getProducts().filter(p =>
+    p.name.toLowerCase().includes(search) ||
+    (p.category||'').toLowerCase().includes(search) ||
+    (p.details||'').toLowerCase().includes(search)
+  );
+
+  // Filter
+  if (activeFilter !== 'all') {
+    arr = arr.filter(p => checkExpire(p.expire) === activeFilter);
+  }
+
+  // Sort
+  if (sort === 'price-asc')  arr.sort((a,b) => a.price - b.price);
+  if (sort === 'price-desc') arr.sort((a,b) => b.price - a.price);
+  if (sort === 'name-asc')   arr.sort((a,b) => a.name.localeCompare(b.name));
+  if (sort === 'expire-asc') arr.sort((a,b) => {
+    if (!a.expire) return 1; if (!b.expire) return -1;
+    return new Date(a.expire) - new Date(b.expire);
+  });
+
+  // Stats
+  const all = getProducts();
+  document.getElementById('statTotal').textContent = all.length;
+  const expiredCount = all.filter(p => checkExpire(p.expire) === 'expired').length;
+  const expiredPill = document.getElementById('statExpiredPill');
+  document.getElementById('statExpired').textContent = expiredCount;
+  expiredPill.style.display = expiredCount > 0 ? 'flex' : 'none';
+
+  if (arr.length === 0) {
+    container.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-icon">📦</div>
+        <h3>No products found</h3>
+        <p>${search ? `No results for "${search}"` : 'Add some products using Admin Mode'}</p>
+      </div>`;
+    return;
+  }
+
+  arr.forEach((p, i) => {
+    const status = checkExpire(p.expire);
+    const days = daysUntil(p.expire);
+    const badgeMap = {
+      expired: `<div class="badge badge-expired">● Expired</div>`,
+      warning: `<div class="badge badge-warning">⚡ Expiring</div>`,
+      good:    `<div class="badge badge-fresh">✓ Fresh</div>`,
+      none:    ''
+    };
+    const expireClass = status === 'expired' ? 'is-expired' : status === 'warning' ? 'is-warning' : 'is-good';
+    let daysText = 'N/A';
+    if (days !== null) {
+      if (days < 0)      daysText = `${Math.abs(days)}d ago`;
+      else if (days === 0) daysText = 'Today!';
+      else                daysText = `in ${days}d`;
+    }
+
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.style.animationDelay = `${i * 0.05}s`;
+    card.innerHTML = `
+      <div class="card-img-wrap">
+        <img src="${p.image || 'https://images.unsplash.com/photo-1542838132-92c53300491e?w=400&q=80'}"
+             alt="${p.name}"
+             onerror="this.src='https://images.unsplash.com/photo-1542838132-92c53300491e?w=400&q=80'">
+        <div class="card-img-overlay"></div>
+        <div class="badge-wrap">${badgeMap[status]}</div>
+      </div>
+      <div class="card-body">
+        <div class="card-cat">${p.category || 'General'}</div>
+        <div class="card-name">${p.name}</div>
+        ${p.details ? `<div class="card-details">${p.details}</div>` : ''}
+        <div class="card-meta">
+          <div class="price">
+            <span class="price-sym">$</span>
+            <span class="price-val">${parseFloat(p.price).toFixed(2)}</span>
+          </div>
+          ${p.expire ? `
+          <div class="expire-info ${expireClass}">
+            <div class="expire-label">Expires</div>
+            <div class="expire-date">${p.expire} · ${daysText}</div>
+          </div>` : ''}
+        </div>
+      </div>
+      ${isAdmin ? `
+      <div class="card-footer">
+        <button class="btn btn-danger" onclick="askDelete(${p.id})">🗑 Delete</button>
+      </div>` : ''}
+    `;
+    container.appendChild(card);
+  });
+}
+
+/* ─── LISTENERS ───────────────────────────────────────────── */
+document.getElementById('search').addEventListener('input', render);
+document.getElementById('sortSelect').addEventListener('change', render);
+
+/* ─── SEED DATA (if empty) ────────────────────────────────── */
+if (!getProducts().length) {
+  const today = new Date();
+  const d = (offset) => {
+    const dt = new Date(today);
+    dt.setDate(dt.getDate() + offset);
+    return dt.toISOString().slice(0,10);
+  };
+  const seed = [
+    { id: 1, name: 'Organic Whole Milk', price: 3.49, category: 'Dairy', image: 'https://images.unsplash.com/photo-1550583724-b2692b85b150?w=400&q=80', expire: d(8), details: 'Farm-fresh, no hormones added, 1 gallon jug.' },
+    { id: 2, name: 'Fresh Strawberries', price: 4.99, category: 'Fruits', image: 'https://images.unsplash.com/photo-1464965911861-746a04b4bca6?w=400&q=80', expire: d(2), details: 'Locally sourced, sweet and ripe, 1 lb pack.' },
+    { id: 3, name: 'Sourdough Bread', price: 5.79, category: 'Bakery', image: 'https://images.unsplash.com/photo-1586444248902-2f64eddc13df?w=400&q=80', expire: d(-1), details: 'Artisan slow-fermented, crunchy crust.' },
+    { id: 4, name: 'Greek Yogurt', price: 2.99, category: 'Dairy', image: 'https://images.unsplash.com/photo-1488477181946-6428a0291777?w=400&q=80', expire: d(14), details: 'High-protein, 0% fat, 32oz container.' },
+    { id: 5, name: 'Avocados (3 pack)', price: 5.49, category: 'Vegetables', image: 'https://images.unsplash.com/photo-1523049673857-eb18f1d7b578?w=400&q=80', expire: d(3), details: 'Hass variety, ready-to-eat, rich & creamy.' },
+    { id: 6, name: 'Free Range Eggs', price: 6.99, category: 'Dairy', image: 'https://images.unsplash.com/photo-1506459225024-1428097a7e18?w=400&q=80', expire: d(20), details: 'Cage-free, 12 large brown eggs.' },
+  ];
+  saveProducts(seed);
+}
+
+/* ─── INIT ────────────────────────────────────────────────── */
+render();
+</script>
+</body>
+</html>
